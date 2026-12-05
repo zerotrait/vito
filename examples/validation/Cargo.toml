@@ -1,0 +1,9 @@
+[package]
+name = "validation"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+vito.workspace = true
+tokio.workspace = true

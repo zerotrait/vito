@@ -1,0 +1,36 @@
+name: Publish
+
+# Publishes a crate when a release tagged `<package>-v<version>` is published,
+# e.g. `vito-macros-v0.1.0`. Releases with any other tag are ignored.
+
+on:
+  release:
+    types:
+      - published
+
+jobs:
+  parse-tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      package: ${{ steps.parse.outputs.package }}
+    steps:
+      - name: Parse package from release tag
+        id: parse
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          pattern='^([A-Za-z][A-Za-z0-9_-]*)-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if [[ "$TAG" =~ $pattern ]]; then
+            echo "package=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Tag '$TAG' does not match <package>-v<version>, nothing to publish"
+          fi
+
+  publish:
+    needs: parse-tag
+    if: needs.parse-tag.outputs.package != ''
+    uses: tuphy/ci/.github/workflows/publish-crate.yaml@main
+    with:
+      package: ${{ needs.parse-tag.outputs.package }}
+      tag-prefix: ${{ needs.parse-tag.outputs.package }}-v

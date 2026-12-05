@@ -1,0 +1,11 @@
+[package]
+name = "todo"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+vito = { workspace = true, features = ["db", "openapi"] }
+serde.workspace = true
+sqlx = { version = "0.9", default-features = false, features = ["derive"] }
+tokio.workspace = true

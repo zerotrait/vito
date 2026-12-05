@@ -1,0 +1,26 @@
+[package]
+name = "vito-db"
+version = "0.1.0"
+description = "Database support for the Vito web framework."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+# Column types, passed through to sqlx.
+chrono = ["sqlx/chrono"]
+json = ["sqlx/json"]
+uuid = ["sqlx/uuid"]
+
+[dependencies]
+sqlx = { version = "0.9", default-features = false, features = [
+    "migrate",
+    "postgres",
+    "runtime-tokio",
+    "tls-rustls",
+] }
+
+[dev-dependencies]
+sqlx = { version = "0.9", default-features = false, features = ["macros"] }
+tokio = { workspace = true }

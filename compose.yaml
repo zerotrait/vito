@@ -1,0 +1,27 @@
+# Local services for testing and demos only. Do not use in production.
+#
+#   docker compose up -d
+#   cp .env.example .env
+#   cargo run -p todo
+#   DATABASE_URL=postgres://postgres:postgres@localhost/postgres cargo test -p vito-db -- --ignored
+
+services:
+  postgres:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/19/docker
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:

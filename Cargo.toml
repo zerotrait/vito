@@ -1,0 +1,14 @@
+[workspace]
+resolver = "3"
+members = ["examples/*", "vito*"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+repository = "https://github.com/zerotrait/vito"
+
+[workspace.dependencies]
+vito = { path = "vito" }
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["full"] }
