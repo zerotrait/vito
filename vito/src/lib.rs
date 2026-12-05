@@ -10,6 +10,8 @@ mod handler;
 #[cfg(all(test, feature = "openapi"))]
 mod openapi_tests;
 mod router;
+#[cfg(feature = "ui")]
+pub mod ui;
 mod validation;
 
 #[doc(hidden)]
@@ -22,6 +24,10 @@ pub use axum::response::{IntoResponse, Response};
 pub use context::Context;
 pub use error::{Error, Result};
 pub use handler::Handler;
+pub use router::Router;
+#[cfg(feature = "ui")]
+pub use ui::Ui;
+pub use validation::{Request, Validate, ValidationErrors};
 /// Database support, from the `db` feature.
 #[cfg(feature = "db")]
 pub use vito_db as db;
@@ -33,5 +39,3 @@ pub use vito_macros::{RequestSchema, openapi};
 pub use vito_openapi as openapi;
 #[cfg(feature = "openapi")]
 pub use vito_openapi::{OpenApi, RequestSchema};
-pub use router::Router;
-pub use validation::{Request, Validate, ValidationErrors};

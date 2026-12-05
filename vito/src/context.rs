@@ -113,9 +113,42 @@ impl Context {
             .expect("no database: call `App::with_database()` to use `ctx.db()`")
     }
 
+    /// Shows a page of the frontend: the Svelte component `component`, in
+    /// `frontend/src/pages/{component}.svelte` by convention, with `props`.
+    ///
+    /// `props` must serialize to a JSON object, such as a struct with
+    /// `#[derive(Serialize)]`; each field becomes a prop. The page also gets an
+    /// `errors` prop: the validation errors of the form submitted just before, or `{}`.
+    ///
+    /// The first visit gets a whole HTML document; later visits, made by the
+    /// Inertia client, get JSON.
+    ///
+    /// ```ignore
+    /// #[derive(Serialize)]
+    /// struct TodosPage { todos: Vec<Todo> }
+    ///
+    /// router.get("/todos", |ctx: Context| async move {
+    ///     let todos = load_todos().await;
+    ///     ctx.page("Todos/Index", TodosPage { todos })
+    /// });
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// If the application was not set up with [`App::with_ui`](crate::App::with_ui).
+    #[cfg(feature = "ui")]
+    pub fn page(&self, component: &str, props: impl serde::Serialize) -> axum::response::Response {
+        crate::ui::render(self, component, props)
+    }
+
     /// Gives up the context and returns the underlying request, including its body.
     pub fn into_request(self) -> HttpRequest {
         self.request
+    }
+
+    #[cfg(feature = "ui")]
+    pub(crate) fn extensions(&self) -> &axum::http::Extensions {
+        self.request.extensions()
     }
 
     /// The JSON body, or `None` if there is none.

@@ -15,6 +15,8 @@ pub struct App {
     database: Option<DatabaseSetup>,
     #[cfg(feature = "openapi")]
     openapi: Option<crate::OpenApi>,
+    #[cfg(feature = "ui")]
+    ui: Option<crate::Ui>,
 }
 
 /// What to do with the database when the application starts.
@@ -34,6 +36,8 @@ impl App {
             database: None,
             #[cfg(feature = "openapi")]
             openapi: None,
+            #[cfg(feature = "ui")]
+            ui: None,
         }
     }
 
@@ -103,6 +107,25 @@ impl App {
         self
     }
 
+    /// Serves a Svelte frontend, whose pages handlers show with
+    /// [`Context::page`](crate::Context::page).
+    ///
+    /// When the application starts, it uses the Vite dev server if `VITE_DEV_SERVER`
+    /// is set, such as `http://localhost:5173`. Otherwise it serves the output of
+    /// `vite build` from [`Ui::dist_dir`](crate::Ui::dist_dir), by default a `dist`
+    /// folder next to the binary, and [`App::run`] returns an error if there is none.
+    ///
+    /// ```
+    /// use vito::{App, Ui};
+    ///
+    /// let app = App::new().with_ui(Ui::new().title("Todos"));
+    /// ```
+    #[cfg(feature = "ui")]
+    pub fn with_ui(mut self, ui: crate::Ui) -> Self {
+        self.ui = Some(ui);
+        self
+    }
+
     /// Binds to the configured address and serves requests until the process stops.
     ///
     /// Also starts logging to the terminal at level `info`, unless a logger is already set.
@@ -123,6 +146,11 @@ impl App {
         let router = self.router;
 
         let router = router.into_inner();
+        #[cfg(feature = "ui")]
+        let router = match &self.ui {
+            Some(ui) => crate::ui::serve(router, crate::ui::Shell::load(ui)?),
+            None => router,
+        };
         #[cfg(feature = "db")]
         let router = match self.database {
             Some(setup) => {

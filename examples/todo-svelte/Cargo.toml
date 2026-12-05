@@ -1,0 +1,10 @@
+[package]
+name = "todo-svelte"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+vito = { workspace = true, features = ["ui"] }
+serde.workspace = true
+tokio.workspace = true

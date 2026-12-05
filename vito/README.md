@@ -207,6 +207,37 @@ validation rules come from your code.
 See the [vito-openapi README](https://github.com/zerotrait/vito/tree/main/vito-openapi)
 for how to describe your types and all options.
 
+## Frontend
+
+Turn on the `ui` feature to show pages written in Svelte, through
+[vito-ui](https://github.com/zerotrait/vito/tree/main/vito-ui):
+
+```toml
+vito = { version = "0.1", features = ["ui"] }
+```
+
+```rust
+async fn index(ctx: Context) -> Response {
+    let todos = load_todos().await;
+    ctx.page("Todos/Index", IndexPage { todos }) // frontend/src/pages/Todos/Index.svelte
+}
+
+App::new()
+    .configure()
+    .with_ui(Ui::new().title("Todos"))
+    .with_router(|router| {
+        router.get("/", index);
+    });
+```
+
+vito-ui speaks the [Inertia](https://inertiajs.com) protocol, so the browser side is
+`@inertiajs/svelte`. Validation errors from a form go back to the page that sent
+it. In development, set `VITE_DEV_SERVER` to use the Vite dev server; in
+production, the build goes in a `dist` folder next to the binary.
+
+See the [vito-ui README](https://github.com/zerotrait/vito/tree/main/vito-ui) for
+setting up the Svelte project, forms and deployment.
+
 ## Configuration
 
 `configure()` loads a `.env` file from the working directory, if there is one,
@@ -218,6 +249,7 @@ then reads these environment variables. Anything not set keeps its default.
 | `RUST_LOG`                 | `info`                        | Log level, e.g. `debug`, `warn`, `vito=debug`      |
 | `DATABASE_URL`             | Required by `with_database()` | e.g. `postgres://user:password@localhost:5432/app` |
 | `DATABASE_MAX_CONNECTIONS` | `10`                          | Most database connections open at once             |
+| `VITE_DEV_SERVER`          | Not set                       | e.g. `http://localhost:5173`, see [Frontend](#frontend) |
 
 A missing `.env` file is fine. A `.env` file that cannot be parsed makes `run()`
 return an error.
@@ -260,6 +292,18 @@ curl localhost:3000/todos/1 -X DELETE
 ```
 
 Its API docs are at <http://localhost:3000/docs>.
+
+The [todo-svelte](https://github.com/zerotrait/vito/tree/main/examples/todo-svelte)
+example has a Svelte frontend and needs Node.js:
+
+```sh
+cd examples/todo-svelte/frontend && npm install && npm run build && cd -
+cargo run -p todo-svelte   # then open http://localhost:3000
+```
+
+For development, run `npm run dev` in `examples/todo-svelte/frontend` instead of
+`npm run build`, and start the server with
+`VITE_DEV_SERVER=http://localhost:5173 cargo run -p todo-svelte`.
 
 ## License
 
