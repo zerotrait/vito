@@ -29,8 +29,40 @@ jobs:
 
   publish:
     needs: parse-tag
-    if: needs.parse-tag.outputs.package != ''
-    uses: tuphy/ci/.github/workflows/publish-crate.yaml@main
-    with:
-      package: ${{ needs.parse-tag.outputs.package }}
-      tag-prefix: ${{ needs.parse-tag.outputs.package }}-v
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@v2
+
+      - name: Verify release tag matches crate version
+        env:
+          PACKAGE: ${{ needs.parse-tag.outputs.package }}
+          TAG: ${{ github.event.release.tag_name }}
+          TAG_PREFIX: ${{ needs.parse-tag.outputs.package }}-v
+        run: |
+          if [ -n "$PACKAGE" ]; then
+            filter='.packages[] | select(.name == env.PACKAGE) | .version'
+          else
+            filter='. as $m | ($m.workspace_default_members // $m.workspace_members) as $ids
+              | if ($ids | length) != 1 then error("multiple packages in workspace; set the `package` input") else . end
+              | $m.packages[] | select(.id == $ids[0]) | .version'
+          fi
+          version=$(cargo metadata --format-version 1 --no-deps | jq -er "$filter")
+          expected="${TAG#"$TAG_PREFIX"}"
+          if [ "$version" != "$expected" ]; then
+            echo "::error::Release tag '$TAG' does not match crate version '$version'"
+            exit 1
+          fi
+          echo "Publishing version $version"
+
+      - name: Publish to crates.io
+        env:
+          PACKAGE: ${{ needs.parse-tag.outputs.package }}
+        run: cargo publish --locked ${PACKAGE:+--package "$PACKAGE"}
